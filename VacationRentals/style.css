@@ -1,0 +1,9 @@
+.card-img {
+  height: 50vh;
+  object-fit: cover;
+}
+
+.card-img-top {
+  height: 25vh;
+  object-fit: cover;
+}
