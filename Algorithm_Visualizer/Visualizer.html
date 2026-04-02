@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sort | Sorting Visualizer</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: linear-gradient(135deg,#3700ff,#00c2ff,#ff6b80);
+      --glass: rgba(255,255,255,.20);
+      --glass-border: rgba(255,255,255,.45);
+      --primary: #ffffff;
+      --dark: #0f1232;
+      --unsorted: #5a75ff;
+      --compare: #ff8a3d;
+      --swap: #ffd55f;
+      --sorted: #2eb872;
+    }
+    body{margin:0;min-height:100vh;font-family:"Inter",sans-serif;color:var(--dark);background:var(--bg);}
+    .navbar{background:rgba(255,255,255,0.2);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.35);}
+    .brand{font-weight:800; color:#fff;}
+    .content{padding:1.5rem 1rem 2rem;}
+    .glass-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:1rem;box-shadow:0 22px 45px rgba(7,8,34,.22);}
+    .algo-card{transition:.24s ease;cursor:pointer;}
+    .algo-card:hover{transform:translateY(-5px);box-shadow:0 14px 30px rgba(9,12,38,.25);}
+    .algo-card.active{border:2px solid #fff; background:rgba(255,255,255,.28);}
+    .legend{display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:0.75rem;}
+    .legend-item{display:flex; align-items:center; gap:.5rem;}
+    .legend-dot{width:14px;height:14px;border-radius:50%;background:#ccc;}
+    #barContainer{display:flex;align-items:flex-end;justify-content:center;gap:6px;min-height:260px;max-width:100%;flex-wrap:wrap; padding:1rem;}
+    .bar{border-radius:6px 6px 0 0; background:var(--unsorted);transition:background .2s ease,height .2s ease; width:calc(100% / 20 - .38rem); min-width:14px;}
+    .control-row>.btn, .control-row>.form-range{flex:1 1 auto; min-width:120px;}
+    footer{padding:1rem 0;color:#fff;background:rgba(8,9,34,.3);}
+    @media(max-width:991px){#barContainer{min-height:210px;} .control-row{flex-direction:column; gap:.6rem;}}
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand brand" href="index.html">SortViz</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item"><a class="nav-link text-white" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link text-white active" href="visualizer.html">Visualizer</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="content container">
+    <section class="mb-4 text-white">
+      <h1>Sorting Visualizer</h1>
+      <p>Pick an algorithm then generate + animate sorting operations with live algorithm steps.</p>
+    </section>
+
+    <section class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div id="bubbleBtn" class="card algo-card glass-card p-3">
+          <h5>Bubble Sort</h5>
+          <p class="mb-0">Time: O(n²), swaps adjacent elements.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div id="selectionBtn" class="card algo-card glass-card p-3">
+          <h5>Selection Sort</h5>
+          <p class="mb-0">Time: O(n²), picks min from unsorted.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div id="insertionBtn" class="card algo-card glass-card p-3">
+          <h5>Insertion Sort</h5>
+          <p class="mb-0">Time: O(n²), inserts into sorted prefix.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="visualizerCard" class="glass-card p-4 text-dark">
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <h2 id="algoName">Bubble Sort</h2>
+          <p id="algoDesc">Repeatedly swaps adjacent elements if they're in the wrong order.</p>
+          <p><strong>Complexity:</strong> O(n²)</p>
+        </div>
+        <div class="col-md-6">
+          <div class="legend">
+            <div class="legend-item"><span class="legend-dot" style="background:var(--unsorted)"></span>Unsorted</div>
+            <div class="legend-item"><span class="legend-dot" style="background:var(--compare)"></span>Comparing</div>
+            <div class="legend-item"><span class="legend-dot" style="background:var(--swap)"></span>Swapping</div>
+            <div class="legend-item"><span class="legend-dot" style="background:var(--sorted)"></span>Sorted</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="barContainer"></div>
+
+      <div class="d-flex flex-wrap gap-2 control-row mt-4">
+        <button id="newArrayBtn" class="btn btn-primary">New Array</button>
+        <button id="startBtn" class="btn btn-success">Sort</button>
+        <button id="resetBtn" class="btn btn-secondary">Reset</button>
+        <div class="d-flex align-items-center w-100 mt-3">
+          <label for="speedRange" class="me-3 mb-0 text-dark">Speed</label>
+          <input id="speedRange" type="range" class="form-range" min="50" max="500" step="10" value="260">
+          <strong id="speedValue" class="ms-2 text-dark">260ms</strong>
+        </div>
+      </div>
+
+      <div class="mt-3 text-end text-muted">
+        <small>Comparisons: <span id="cmpCount">0</span> | Swaps: <span id="swapCount">0</span></small>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container d-flex flex-wrap justify-content-between align-items-center">
+      <span>© 2026 SortViz</span>
+      <div class="d-flex gap-3">
+        <a href="#" class="text-white">About</a>
+        <a href="#" class="text-white">Contact</a>
+        <a href="https://github.com/" class="text-white">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const bubbleBtn = document.getElementById('bubbleBtn');
+    const selectionBtn = document.getElementById('selectionBtn');
+    const insertionBtn = document.getElementById('insertionBtn');
+    const algoName = document.getElementById('algoName');
+    const algoDesc = document.getElementById('algoDesc');
+    const barContainer = document.getElementById('barContainer');
+    const newArrayBtn = document.getElementById('newArrayBtn');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const speedRange = document.getElementById('speedRange');
+    const speedValue = document.getElementById('speedValue');
+    const cmpCount = document.getElementById('cmpCount');
+    const swapCount = document.getElementById('swapCount');
+
+    let currentAlgo = 'bubble';
+    let arr = [];
+    let originalArr = [];
+    let isSorting = false;
+    let comparisons = 0;
+    let swaps = 0;
+
+    const algos = {
+      bubble: {
+        name: 'Bubble Sort',
+        desc: "Repeatedly swaps adjacent elements if they're in the wrong order.",
+        logic: async () => {
+          const n = arr.length;
+          for (let i = 0; i < n - 1; i++) {
+            let flipped = false;
+            for (let j = 0; j < n - 1 - i; j++) {
+              comparisons++;
+              updateStats();
+              highlight([j, j + 1], 'compare');
+              await wait();
+              if (!isSorting) return;
+              if (arr[j] > arr[j + 1]) {
+                swaps++;
+                updateStats();
+                [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+                render();
+                highlight([j, j + 1], 'swap');
+                await wait();
+                if (!isSorting) return;
+                flipped = true;
+              }
+              render();
+            }
+            markSorted(n - 1 - i);
+            if (!flipped) break;
+          }
+          markSortedAll();
+        }
+      },
+      selection: {
+        name: 'Selection Sort',
+        desc: "Repeatedly selects the smallest element from unsorted section and moves it into sorted section.",
+        logic: async () => {
+          const n = arr.length;
+          for (let i = 0; i < n - 1; i++) {
+            let minIndex = i;
+            for (let j = i + 1; j < n; j++) {
+              comparisons++;
+              updateStats();
+              highlight([minIndex, j], 'compare');
+              await wait();
+              if (!isSorting) return;
+              if (arr[j] < arr[minIndex]) {
+                minIndex = j;
+              }
+              render();
+            }
+            if (minIndex !== i) {
+              swaps++;
+              updateStats();
+              [arr[i], arr[minIndex]] = [arr[minIndex], arr[i]];
+              render();
+              highlight([i, minIndex], 'swap');
+              await wait();
+              if (!isSorting) return;
+            }
+            markSorted(i);
+          }
+          markSortedAll();
+        }
+      },
+      insertion: {
+        name: 'Insertion Sort',
+        desc: "Builds sorted region by inserting each element into correct position in sorted prefix.",
+        logic: async () => {
+          const n = arr.length;
+          for (let i = 1; i < n; i++) {
+            let key = arr[i];
+            let j = i - 1;
+            while (j >= 0 && arr[j] > key) {
+              comparisons++;
+              updateStats();
+              highlight([j, j + 1], 'compare');
+              await wait();
+              if (!isSorting) return;
+              arr[j + 1] = arr[j];
+              swaps++;
+              updateStats();
+              render();
+              highlight([j, j + 1], 'swap');
+              await wait();
+              if (!isSorting) return;
+              j--;
+            }
+            arr[j + 1] = key;
+            render();
+            markSorted(i);
+          }
+          markSortedAll();
+        }
+      }
+    };
+
+    function setActiveAlgorithm(algo) {
+      currentAlgo = algo;
+      bubbleBtn.classList.toggle('active', algo === 'bubble');
+      selectionBtn.classList.toggle('active', algo === 'selection');
+      insertionBtn.classList.toggle('active', algo === 'insertion');
+      algoName.textContent = algos[algo].name;
+      algoDesc.textContent = algos[algo].desc;
+      resetCounters();
+      render();
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateArray() {
+      arr = Array.from({ length: randInt(10, 20) }, () => randInt(30, 100));
+      originalArr = [...arr];
+      resetCounters();
+      render();
+    }
+
+    function stopSorting() {
+      isSorting = false;
+      newArrayBtn.disabled = false;
+      startBtn.disabled = false;
+    }
+
+    function resetArray() {
+      stopSorting();
+      arr = [...originalArr];
+      resetCounters();
+      render();
+    }
+
+    function resetCounters() {
+      comparisons = 0;
+      swaps = 0;
+      cmpCount.textContent = comparisons;
+      swapCount.textContent = swaps;
+    }
+
+    function updateStats() {
+      cmpCount.textContent = comparisons;
+      swapCount.textContent = swaps;
+    }
+
+    function getDelay() {
+      const speed = Number(speedRange.value);
+      speedValue.textContent = `${speed}ms`;
+      return speed;
+    }
+
+    function wait() {
+      return new Promise(resolve => setTimeout(resolve, getDelay()));
+    }
+
+    function clearBarClasses() {
+      document.querySelectorAll('.bar').forEach(bar => {
+        bar.classList.remove('compare', 'swap', 'sorted');
+      });
+    }
+
+    function highlight(indexes, mode) {
+      clearBarClasses();
+      indexes.forEach(idx => {
+        const el = barContainer.children[idx];
+        if (!el) return;
+        el.style.background = mode === 'compare' ? 'var(--compare)' :
+                              mode === 'swap' ? 'var(--swap)' :
+                              mode === 'sorted' ? 'var(--sorted)' : 'var(--unsorted)';
+      });
+    }
+
+    function markSorted(i) {
+      if (i >= 0 && i < barContainer.children.length) {
+        barContainer.children[i].style.background = 'var(--sorted)';
+      }
+    }
+
+    function markSortedAll() {
+      for (let i = 0; i < barContainer.children.length; i++) {
+        barContainer.children[i].style.background = 'var(--sorted)';
+      }
+    }
+
+    function render() {
+      barContainer.innerHTML = '';
+      arr.forEach((value) => {
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.height = `${value * 2.2}px`;
+        bar.style.width = `calc((100% / ${arr.length}) - 8px)`;
+        bar.style.background = 'var(--unsorted)';
+        bar.title = value;
+        barContainer.appendChild(bar);
+      });
+    }
+
+    async function startSorting() {
+      if (isSorting) return;
+      isSorting = true;
+      newArrayBtn.disabled = true;
+      startBtn.disabled = true;
+
+      await algos[currentAlgo].logic();
+
+      stopSorting();
+    }
+
+    bubbleBtn.addEventListener('click', () => setActiveAlgorithm('bubble'));
+    selectionBtn.addEventListener('click', () => setActiveAlgorithm('selection'));
+    insertionBtn.addEventListener('click', () => setActiveAlgorithm('insertion'));
+    newArrayBtn.addEventListener('click', generateArray);
+    resetBtn.addEventListener('click', resetArray);
+    startBtn.addEventListener('click', startSorting);
+    speedRange.addEventListener('input', () => {
+      speedValue.textContent = `${speedRange.value}ms`;
+    });
+
+    setActiveAlgorithm('bubble');
+    generateArray();
+  </script>
+</body>
+</html>
